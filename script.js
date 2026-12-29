@@ -220,6 +220,7 @@ addEventListener('DOMContentLoaded', () => {
     // 1. Pratinjau situs di setiap kartu unggulan
     const watcher = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
         const old = target.querySelector('iframe');
+        target.parentElement.classList.toggle('live', isIntersecting);
         if (isIntersecting && !old && target.dataset.url && innerWidth >= 768) {
             target.appendChild(make('iframe', { src: target.dataset.url, title: 'Pratinjau proyek', tabIndex: -1 }));
         } else if (!isIntersecting && old) old.remove(); // hanya slide aktif yang dimuat
@@ -234,7 +235,7 @@ addEventListener('DOMContentLoaded', () => {
         view.appendChild(make('span', { textContent: name }));
         if (link.includes('netlify.app')) view.dataset.url = link;
         card.prepend(view);
-        const size = () => view.style.setProperty('--s', view.clientWidth / 1280);
+        const size = () => view.style.setProperty('--s', Math.max(view.clientWidth / 1280, view.clientHeight / 900));
         new ResizeObserver(size).observe(view);
         watcher.observe(view);
     });
