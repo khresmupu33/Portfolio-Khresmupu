@@ -1,9 +1,9 @@
-:root{--bg:#07131a;--surface:#0c1e27;--card:#0a1921;--line:#1d3743;--accent:#5fd0c5;--text:#e8f1f2;--muted:#a3b8bf}
+:root{--bg:#0a0a0a;--surface:#0f0f0f;--card:#000;--line:#262626;--accent:#d4d4d4;--text:#e7e7e7;--muted:#a1a1a1}
 body{background:var(--bg);color:var(--text);line-height:1.65}
 h1,h2,h3{font-family:'Playfair Display',serif;letter-spacing:-.01em!important;text-transform:none!important}
 section{scroll-margin-top:4rem}
 section[class*="bg-[#0f0f0f]"]{background:var(--surface)!important}
-nav{background:rgba(7,19,26,.9)!important;border-color:var(--line)!important}
+nav{background:rgba(0,0,0,.8)!important;border-color:var(--line)!important}
 #mobile-menu{background:var(--bg)!important}
 .bg-black{background-color:var(--card)!important}
 [class*="border-white/"]{border-color:var(--line)!important}
@@ -16,9 +16,8 @@ nav{background:rgba(7,19,26,.9)!important;border-color:var(--line)!important}
 #beranda p{max-width:34rem}
 .glow{box-shadow:0 0 60px -20px var(--accent)}
 #beranda .glow,#about .glow{border-color:var(--accent)!important}
-#beranda img,#about img,#galeri img{filter:none}
 
-a[class*="bg-gray-"]{background:var(--accent)!important;color:#04211f!important}
+a[class*="bg-gray-"]{background:var(--accent)!important;color:#0a0a0a!important}
 #beranda a[class*="border-gray-500"]{border-color:var(--accent);color:var(--accent)!important}
 #profil a,.nav-link:hover,.ordera:hover{color:var(--accent)!important}
 .active-nav{color:var(--accent);border-bottom:2px solid var(--accent)}
@@ -31,3 +30,13 @@ a[class*="bg-gray-"]{background:var(--accent)!important;color:#04211f!important}
 @media(max-width:768px){.fancy-card{margin:0 8px}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+body{overflow-x:clip}
+#beranda{position:relative;isolation:isolate}
+#flow{position:absolute;top:0;left:50%;width:100vw;height:100%;transform:translateX(-50%);z-index:-1;pointer-events:none}
+#progress{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);z-index:60}
+.spot{background-image:radial-gradient(260px circle at var(--x,-300px) var(--y,-300px),rgba(255,255,255,.11),transparent 70%)}
+#beranda .glow{animation:blob 9s ease-in-out infinite alternate}
+#beranda .glow img{border-radius:inherit}
+@keyframes blob{0%{border-radius:50%}50%{border-radius:42% 58% 55% 45%/48% 42% 58% 52%}100%{border-radius:56% 44% 40% 60%/55% 60% 40% 45%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
