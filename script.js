@@ -93,46 +93,6 @@ document.querySelectorAll('.green-glow, #coding .grid > div').forEach(card => {
 });
 
 if (!calm) {
-    // Aliran air di bagian depan, bereaksi terhadap kursor
-    const hero = document.getElementById('beranda');
-    const canvas = Object.assign(document.createElement('canvas'), { id: 'flow' });
-    canvas.setAttribute('aria-hidden', 'true');
-    hero.prepend(canvas);
-    const ctx = canvas.getContext('2d');
-    let w, h, visible = true, mx = -999, my = -999;
-    const resize = () => {
-        w = canvas.width = canvas.clientWidth;
-        h = canvas.height = canvas.clientHeight;
-    };
-    resize();
-    addEventListener('resize', resize);
-    hero.addEventListener('pointermove', e => {
-        const r = canvas.getBoundingClientRect();
-        mx = e.clientX - r.left;
-        my = e.clientY - r.top;
-    });
-    hero.addEventListener('pointerleave', () => { mx = my = -999; });
-    new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(hero);
-
-    (function draw(t) {
-        requestAnimationFrame(draw);
-        if (!visible) return;
-        ctx.clearRect(0, 0, w, h);
-        for (let i = 0; i < 22; i++) {
-            ctx.beginPath();
-            for (let x = 0; x <= w + 12; x += 12) {
-                const base = h * 0.12 + i * h * 0.04;
-                const wave = Math.sin(x * 0.006 + t * 0.0007 + i * 0.35) * 30
-                           + Math.sin(x * 0.013 - t * 0.0004 + i) * 12;
-                const d = Math.hypot(x - mx, base - my);
-                const push = Math.max(0, 1 - d / 180) * (base < my ? -40 : 40);
-                ctx.lineTo(x, base + wave + push);
-            }
-            ctx.strokeStyle = `rgba(200,200,200,${0.04 + (i % 5) * 0.025})`;
-            ctx.stroke();
-        }
-    })(0);
-
     // Konten muncul halus saat digulir
     const reveal = new IntersectionObserver(entries => entries.forEach(e => {
         if (!e.isIntersecting) return;
@@ -153,3 +113,101 @@ if (!calm) {
         btn.addEventListener('pointerleave', () => btn.style.translate = '0 0');
     });
 }
+
+// ===== Lapisan sinematik =====
+addEventListener('DOMContentLoaded', () => { // three.js (defer) sudah siap di sini
+    if (calm) return;
+    const hero = document.getElementById('beranda');
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+    // 1. Tirai pembuka, sekali per sesi
+    let seen = false;
+    try { seen = sessionStorage.getItem('intro'); sessionStorage.setItem('intro', '1'); } catch (e) {}
+    const rise = delay => document.querySelectorAll('#beranda h1 > *, #beranda p, #beranda .flex-wrap').forEach((el, i) =>
+        el.animate([{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }],
+            { duration: 900, delay: delay + i * 120, fill: 'backwards', easing: 'cubic-bezier(.16,1,.3,1)' }));
+    if (!seen) {
+        const curtain = make('div', { id: 'curtain', textContent: 'Khresmupu' });
+        document.body.appendChild(curtain);
+        curtain.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
+            { duration: 800, delay: 900, fill: 'forwards', easing: 'cubic-bezier(.8,0,.2,1)' })
+            .onfinish = () => curtain.remove();
+    }
+    rise(seen ? 0 : 1300);
+
+    // 2. Teks raksasa berjalan, makin cepat saat digulir
+    const band = make('div', { id: 'marquee' });
+    band.setAttribute('aria-hidden', 'true');
+    const track = make('div', { textContent: 'Web Developer — Animasi 3D — Produksi Musik — '.repeat(4) });
+    band.appendChild(track);
+    hero.after(band);
+    let x = 0, last = scrollY;
+    (function run() {
+        const speed = 0.6 + Math.min(Math.abs(scrollY - last) * 0.15, 12);
+        last = scrollY;
+        x = (x + speed) % (track.offsetWidth / 4);
+        track.style.transform = `translateX(${-x}px)`;
+        requestAnimationFrame(run);
+    })();
+
+    // 3. Kursor cincin (hanya untuk mouse)
+    if (matchMedia('(pointer: fine)').matches) {
+        const ring = make('div', { id: 'ring' });
+        document.body.appendChild(ring);
+        let tx = -99, ty = -99, cx = -99, cy = -99;
+        addEventListener('pointermove', e => {
+            tx = e.clientX; ty = e.clientY;
+            ring.classList.toggle('big', !!e.target.closest('a, button'));
+        });
+        (function follow() {
+            cx += (tx - cx) * 0.18; cy += (ty - cy) * 0.18;
+            ring.style.transform = `translate(${cx}px, ${cy}px)`;
+            requestAnimationFrame(follow);
+        })();
+    }
+
+    // 4. Permukaan air 3D dari titik-titik
+    if (!window.THREE) return;
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ alpha: true }); } catch (e) { return; }
+    const canvas = renderer.domElement;
+    canvas.id = 'flow';
+    canvas.setAttribute('aria-hidden', 'true');
+    hero.prepend(canvas);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
+    camera.position.set(0, 4, 11);
+    camera.lookAt(0, -1, 0);
+    const geo = new THREE.PlaneGeometry(34, 18, 150, 80);
+    geo.rotateX(-Math.PI / 2);
+    const water = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xbbbbbb, size: 0.045, transparent: true, opacity: 0.55 }));
+    water.position.y = -2;
+    scene.add(water);
+    const resize = () => {
+        renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+        camera.aspect = canvas.clientWidth / canvas.clientHeight;
+        camera.updateProjectionMatrix();
+    };
+    resize();
+    addEventListener('resize', resize);
+    let mx = 99, mz = 99, visible = true;
+    hero.addEventListener('pointermove', e => {
+        mx = (e.clientX / innerWidth - 0.5) * 22;
+        mz = (e.clientY / innerHeight - 0.6) * 14;
+    });
+    hero.addEventListener('pointerleave', () => { mx = mz = 99; });
+    new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(hero);
+    const pos = geo.attributes.position;
+    (function draw(t = 0) {
+        requestAnimationFrame(draw);
+        if (!visible) return;
+        for (let i = 0; i < pos.count; i++) {
+            const px = pos.getX(i), pz = pos.getZ(i), d = Math.hypot(px - mx, pz - mz);
+            pos.setY(i, Math.sin(px * 0.55 + t * 0.001) * 0.35 + Math.cos(pz * 0.8 + t * 0.0013) * 0.3
+                + (d < 4 ? Math.sin(d * 4 - t * 0.008) * (1 - d / 4) * 0.7 : 0));
+        }
+        pos.needsUpdate = true;
+        renderer.render(scene, camera);
+    })();
+});
