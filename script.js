@@ -211,3 +211,76 @@ addEventListener('DOMContentLoaded', () => { // three.js (defer) sudah siap di s
         renderer.render(scene, camera);
     })();
 });
+
+// ===== Etalase proyek =====
+addEventListener('DOMContentLoaded', () => {
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+    const frame = slider.parentElement;
+
+    // 1. Pratinjau situs di setiap kartu unggulan
+    const watcher = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
+        const old = target.querySelector('iframe');
+        if (isIntersecting && !old && target.dataset.url && innerWidth >= 768) {
+            target.appendChild(make('iframe', { src: target.dataset.url, title: 'Pratinjau proyek', tabIndex: -1 }));
+        } else if (!isIntersecting && old) old.remove(); // hanya slide aktif yang dimuat
+    }), { threshold: 0.3 });
+
+    Array.from(slider.children).forEach(slide => {
+        const card = slide.querySelector('.fancy-card');
+        const name = card.querySelector('h3').textContent.trim();
+        const link = card.querySelector('a[target="_blank"]').href;
+        const view = make('a', { className: 'preview', href: link, target: '_blank' });
+        view.setAttribute('aria-label', 'Buka ' + name);
+        view.appendChild(make('span', { textContent: name }));
+        if (link.includes('netlify.app')) view.dataset.url = link;
+        card.prepend(view);
+        const size = () => view.style.setProperty('--s', view.clientWidth / 1280);
+        new ResizeObserver(size).observe(view);
+        watcher.observe(view);
+    });
+
+    // 2. Tab proyek dengan putar otomatis
+    const tabs = make('div', { id: 'tabs' });
+    const names = Array.from(slider.children).slice(0, total).map(s => s.querySelector('h3').textContent.trim());
+    names.forEach((name, i) => {
+        const b = make('button', { type: 'button', textContent: name });
+        b.appendChild(make('i'));
+        b.onclick = () => { if (!busy) { index = i; move(true); } };
+        tabs.appendChild(b);
+    });
+    frame.before(tabs);
+    const sync = () => [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === index % total));
+    const baseMove = move;
+    move = animate => { baseMove(animate); sync(); };
+    sync();
+    // Bar pada tab aktif menjadi pengatur waktu; berhenti saat disentuh
+    if (!calm) tabs.addEventListener('animationend', () => go(1));
+    const box = frame.parentElement;
+    box.addEventListener('pointerenter', () => box.classList.add('paused'));
+    box.addEventListener('pointerleave', () => box.classList.remove('paused'));
+    box.addEventListener('focusin', () => box.classList.add('paused'));
+    box.addEventListener('focusout', () => box.classList.remove('paused'));
+
+    // 3. Filter proyek lainnya
+    const grid = document.querySelector('#coding .grid');
+    const cards = [...grid.children];
+    const groups = {
+        'Semua': null,
+        'Web': /Promo|AWS|Kas|Sopan/,
+        'Game & 3D': /Gadfly|ULTAH/,
+        'Python & lainnya': /Lapangan|Laundry|Chatbot/
+    };
+    const filters = make('div', { id: 'filters' });
+    Object.entries(groups).forEach(([label, rule], i) => {
+        const b = make('button', { type: 'button', textContent: label, className: i ? '' : 'on' });
+        b.onclick = () => {
+            [...filters.children].forEach(x => x.classList.toggle('on', x === b));
+            cards.forEach(c => {
+                c.hidden = !!rule && !rule.test(c.querySelector('h4').textContent);
+                if (!c.hidden && !calm) c.animate([{ opacity: 0, scale: .92 }, { opacity: 1, scale: 1 }], 400);
+            });
+        };
+        filters.appendChild(b);
+    });
+    grid.before(filters);
+});
